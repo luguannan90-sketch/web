@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>山海 · ShanHai Library</title>
+<link rel="stylesheet" href="styles.css?v=20261210m">
+<link rel="alternate" type="text/markdown" href="/agent.md">
+</head>
+<body class="locked">
+<header>
+  <button id="nav-toggle" aria-controls="nav" aria-label="学科分类">☰</button>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m3 21 8-13 6 10 4-6 8 10M3 26q4-4 9-1t9-1 8 1"/></svg>
+    <h1>山海 <span>ShanHai Library</span></h1>
+  </div>
+  <div class="end">
+    <button id="upload-open">＋ 添加文献</button>
+    <button id="export-toggle" aria-controls="exports" aria-expanded="false">导出</button>
+    <button id="detail-toggle" aria-controls="detail" aria-label="文献详情">◧</button>
+  </div>
+</header>
+
+<div id="shell" hidden>
+  <aside id="nav">
+    <div id="ws-code-row" class="shelf-code" hidden>
+      <span class="ws-label">邀请码</span>
+      <button id="copy-code" class="code-chip" type="button" title="点击复制邀请码"></button>
+    </div>
+    <div id="ws-actions" class="shelf-actions">
+      <button id="admin-manage" class="link" type="button" hidden>管理</button>
+      <button id="logout" class="logout" type="button">退出</button>
+    </div>
+    <h2>我的书架</h2>
+    <div id="shelves"></div>
+    <h2>学科分类</h2>
+    <div id="categories"></div>
+  </aside>
+  <div class="grip" id="left-grip" role="separator" aria-orientation="vertical" aria-label="分类宽度" tabindex="0"></div>
+  <main>
+    <p id="message" role="status" hidden></p>
+    <section id="exports" hidden>
+      <div class="controls">
+        <strong id="selection-count">已选 0 篇</strong>
+        <button id="pick-page" type="button">选中本页</button>
+        <button id="pick-all" type="button">选中筛选结果</button>
+        <button id="pick-none" type="button">清空选择</button>
+      </div>
+      <div class="controls">
+        <select id="format" aria-label="导出格式">
+          <option value="ris">EndNote / Zotero · RIS</option>
+          <option value="enw">EndNote · ENW</option>
+          <option value="bib">BibTeX</option>
+          <option value="csv">CSV</option>
+        </select>
+        <button class="primary" id="download" type="button">导出所选</button>
+      </div>
+    </section>
+    <div class="layout">
+      <section id="catalog">
+        <div class="search">
+          <input id="query" type="search" placeholder="搜索题名、作者、标签、期刊或 DOI">
+          <select id="tag-filter" aria-label="标签筛选"></select>
+        </div>
+        <div id="chips"></div>
+        <div class="list-head">
+          <strong id="count"></strong>
+          <select id="sort" aria-label="排序">
+            <option value="new">最近收录</option>
+            <option value="year">年份从新到旧</option>
+            <option value="title">按题名</option>
+          </select>
+        </div>
+        <div id="list"></div>
+        <div class="pages">
+          <button id="prev" type="button">上一页</button>
+          <span id="page"></span>
+          <button id="next" type="button">下一页</button>
+        </div>
+      </section>
+      <div class="grip" id="right-grip" role="separator" aria-orientation="vertical" aria-label="详情宽度" tabindex="0"></div>
+      <aside id="detail" aria-label="文献详情"></aside>
+    </div>
+  </main>
+</div>
+
+<div id="gate" hidden>
+  <div class="gate-card">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m3 21 8-13 6 10 4-6 8 10M3 26q4-4 9-1t9-1 8 1"/></svg>
+    <h2>山海 · 在线文献库</h2>
+    <p class="hint">输入管理员给你的 6 位邀请码，进入自己的文献库。</p>
+    <form id="join-form">
+      <input id="invite-code" placeholder="输入 6 位邀请码" maxlength="6" autocomplete="off" autocapitalize="characters" required>
+      <button class="primary" type="submit" id="join-submit">进入文献库</button>
+    </form>
+    <p id="gate-msg" class="form-msg"></p>
+    <button id="gate-logout" class="link" type="button">退出登录</button>
+  </div>
+</div>
+
+<dialog id="upload-dialog">
+  <div class="upload-shell">
+    <header class="upload-head">
+      <div>
+        <p class="eyebrow">添加文献</p>
+        <h2>交给智能体，批量又准确</h2>
+        <p class="hint">智能体会读 PDF、判断分类、打标签、写摘要，再上传或更新。手动上传只作为管理员备用。</p>
+      </div>
+      <button type="button" class="upload-close" id="upload-close" aria-label="关闭">×</button>
+    </header>
+
+    <section class="agent-card">
+      <span class="agent-badge">推荐</span>
+      <div class="agent-target">
+        <label id="agent-library-row">目标文献库
+          <select id="agent-library"></select>
+        </label>
+        <p id="agent-library-hint" class="hint">给客户添加时选择客户库；主库邀请码不要发给客户。</p>
+      </div>
+      <div class="agent-tabs" role="tablist">
+        <button type="button" class="agent-tab active" data-agent-tab="add">新增文献</button>
+        <button type="button" class="agent-tab" data-agent-tab="update">更新文献</button>
+      </div>
+      <ol class="agent-steps">
+        <li><b>下载脚本</b>：<a href="/client_upload.py" download>client_upload.py</a>，需要 Python 3 和 requests。</li>
+        <li><b>复制提示词</b>：把里面的文件路径换成你的 PDF 位置。</li>
+        <li><b>发给智能体</b>：它会先列清单，确认后再上传或更新。</li>
+      </ol>
+      <div class="prompt-box">
+        <pre id="agent-prompt"></pre>
+        <button type="button" class="primary copy-btn" id="copy-prompt">复制提示词</button>
+      </div>
+      <div class="agent-links">
+        <a href="/agent.md" target="_blank" rel="noreferrer">完整智能体说明</a>
+        <a href="/client_upload.py" download>下载客户端脚本</a>
+      </div>
+    </section>
+
+    <details id="manual-upload" class="manual">
+      <summary>手动上传单篇（管理员备用）</summary>
+      <form id="upload-form">
+        <label class="file-label">PDF 文件
+          <input id="pdf" type="file" accept="application/pdf" required>
+        </label>
+        <div class="grid2">
+          <label>分类<select id="u-category"></select></label>
+          <label>年份<input id="u-year" inputmode="numeric"></label>
+        </div>
+        <label>中文标题<input id="u-title-zh" required></label>
+        <label>英文标题<input id="u-title-en"></label>
+        <div class="grid2">
+          <label>期刊<input id="u-journal"></label>
+          <label>期刊缩写<input id="u-journal-abbr"></label>
+        </div>
+        <div class="grid2">
+          <label>作者（分号分隔）<input id="u-authors"></label>
+          <label>DOI<input id="u-doi"></label>
+        </div>
+        <label>标签（逗号分隔）<input id="u-tags"></label>
+        <label>中文摘要 / 说明<textarea id="u-abstract" rows="3"></textarea></label>
+        <p id="upload-msg" class="form-msg"></p>
+        <footer>
+          <button type="button" id="upload-cancel">取消</button>
+          <button type="submit" class="primary" id="upload-submit">上传</button>
+        </footer>
+      </form>
+    </details>
+  </div>
+</dialog>
+
+<dialog id="admin-dialog">
+  <h2>管理</h2>
+  <p class="hint">已分发出去的文献库。删除后成员立即无法访问，文献和附件一并删除，无法恢复。</p>
+  <div id="admin-list" class="admin-list"></div>
+  <hr>
+  <form id="admin-form">
+    <h2>新建客户库</h2>
+    <p class="hint">系统会自动生成 6 位邀请码，创建后把邀请链接发给客户。对方之间互相看不到内容。</p>
+    <label>新文献库名称<input id="admin-name" placeholder="例如：张老师课题组" required></label>
+    <p id="admin-msg" class="form-msg"></p>
+    <footer>
+      <button type="button" id="admin-cancel">关闭</button>
+      <button type="submit" class="primary" id="admin-submit">创建</button>
+    </footer>
+  </form>
+</dialog>
+
+<script src="vendor/supabase.js"></script>
+<script src="config.js?v=20261210m"></script>
+<script src="app.js?v=20261210m"></script>
+</body>
+</html>
